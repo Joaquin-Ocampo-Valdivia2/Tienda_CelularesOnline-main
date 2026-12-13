@@ -452,6 +452,7 @@ app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 app.get('/index.html', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 app.get('/login.html', (req, res) => res.sendFile(path.join(__dirname, 'login.html')));
 app.get('/panel.html', (req, res) => res.sendFile(path.join(__dirname, 'panel.html')));
+app.get('/vendedor.html', (req, res) => res.sendFile(path.join(__dirname, 'vendedor.html')));
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Ruta de API no encontrada.' }));
 app.use((req, res) => res.status(404).send('Página no encontrada.'));

@@ -49,6 +49,7 @@ PERSONALIZAR LA TIENDA
 - Cambia el número WA al inicio de js/app.js (solo dígitos, con código de país).
 - Actualiza dirección, horario y mapa en index.html.
 
-El panel requiere una sesión de servidor. Los vendedores pueden registrar
-ventas y consultar garantías; solo el administrador puede gestionar productos,
-inventario, historial de ventas y cuentas del equipo.
+El panel requiere una sesión de servidor. Los vendedores ingresan a una
+interfaz propia para registrar ventas y consultar garantías; solo el
+administrador puede gestionar productos, inventario, historial de ventas y
+cuentas del equipo.

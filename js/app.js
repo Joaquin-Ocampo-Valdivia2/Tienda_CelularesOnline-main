@@ -115,17 +115,161 @@ function login() {
     const submit = $('.login-submit');
     submit.disabled = true;
     try {
-      await api('/api/login', {
+      const result = await api('/api/login', {
         method: 'POST',
         body: { username: $('#u').value.trim(), password: $('#c').value }
       });
-      location.href = 'panel.html';
+      location.href = result.user.role === 'admin' ? 'panel.html' : 'vendedor.html';
     } catch (exception) {
       error.textContent = exception.message;
     } finally {
       submit.disabled = false;
     }
   };
+}
+
+/* ---------- Interfaz del vendedor ---------- */
+async function vendedor() {
+  let session;
+  try {
+    ({ user: session } = await api('/api/me'));
+  } catch (error) {
+    showError($('#view'), error);
+    return;
+  }
+  if (!session) {
+    location.href = 'login.html';
+    return;
+  }
+  if (session.role === 'admin') {
+    location.href = 'panel.html';
+    return;
+  }
+
+  const tabs = [['vender', 'Nueva venta'], ['garantia', 'Garantías']];
+  let currentTab = tabs[0][0];
+  let warrantyQuery = '';
+  let warrantyTimer;
+  $('#quien').textContent = `${session.name} · Vendedor`;
+  $('#nombre').textContent = session.name.split(/\s+/)[0];
+
+  $('#salir').onclick = async () => {
+    try {
+      await api('/api/logout', { method: 'POST' });
+      location.href = 'login.html';
+    } catch (error) {
+      toast(error.message);
+    }
+  };
+
+  async function draw() {
+    $('#tabs').innerHTML = tabs.map(([key, label]) =>
+      `<button class="${key === currentTab ? 'on' : ''}" data-t="${key}" ${key === currentTab ? 'aria-current="page"' : ''}>${label}</button>`
+    ).join('');
+    const view = $('#view');
+    try {
+      if (currentTab === 'vender') {
+        const products = (await api('/api/products')).filter(product => product.stock > 0);
+        view.innerHTML = `<section class="seller-section">
+          <div class="seller-section-heading">
+            <div><span class="eyebrow">Registrar venta</span><h2>Completa los datos del cliente</h2></div>
+            <span class="seller-count">${products.length} producto${products.length === 1 ? '' : 's'} disponible${products.length === 1 ? '' : 's'}</span>
+          </div>
+          <div class="panel seller-form-panel"><form id="venta" class="form">
+            <div><label for="pid">Producto</label><select id="pid" name="pid" ${products.length ? '' : 'disabled'}>
+              ${products.map(product => `<option value="${product.id}" data-price="${product.precio}">${esc(product.marca)} ${esc(product.modelo)} (${product.stock} disp.)</option>`).join('')}
+            </select></div>
+            <div><label for="comprador">Nombre del comprador</label><input id="comprador" name="comprador" maxlength="120" required></div>
+            <div><label for="contacto">CI o teléfono</label><input id="contacto" name="contacto" maxlength="80" required></div>
+            <div><label for="imei">IMEI</label><input id="imei" name="imei" maxlength="80" required></div>
+            <div><label for="precioVenta">Precio final (Bs)</label><input id="precioVenta" name="precio" type="number" min="0.01" step="0.01" value="${products[0]?.precio || ''}" required></div>
+            <div><label for="garantia">Garantía (meses)</label><select id="garantia" name="garantia"><option>3</option><option selected>6</option><option>12</option></select></div>
+            <button class="btn" ${products.length ? '' : 'disabled'}>Marcar como vendido</button>
+          </form>${products.length ? '' : '<p class="hint">No hay productos con stock. Pide al administrador que actualice el inventario.</p>'}</div>
+        </section>`;
+      } else {
+        const sales = await api(`/api/warranties?q=${encodeURIComponent(warrantyQuery)}`);
+        const rows = sales.map(sale => {
+          const expiry = new Date(sale.vence);
+          const active = expiry > new Date();
+          return `<tr><td>${esc(sale.comprador)}<br><small>${esc(sale.contacto)}</small></td>
+            <td>${esc(sale.producto)}</td><td>${esc(sale.imei)}</td>
+            <td>${new Date(sale.fecha).toLocaleDateString('es-BO')}</td>
+            <td><span class="tag${active ? '' : ' no'}">${active ? 'Vigente' : 'Vencida'}</span><br>
+            <small>hasta ${expiry.toLocaleDateString('es-BO')}</small></td></tr>`;
+        }).join('');
+        view.innerHTML = `<section class="seller-section">
+          <div class="seller-section-heading">
+            <div><span class="eyebrow">Garantías</span><h2>Consulta una venta</h2></div>
+          </div>
+          <div class="panel seller-search"><label for="bq">Buscar por nombre, IMEI o CI</label>
+            <input id="bq" value="${esc(warrantyQuery)}" placeholder="Ej. Juan Pérez"></div>
+          <div class="panel"><table><tr><th>Comprador</th><th>Producto</th><th>IMEI</th><th>Compró</th><th>Garantía</th></tr>
+          ${rows || '<tr><td colspan="5">No se encontraron ventas con esos datos.</td></tr>'}</table></div>
+        </section>`;
+      }
+    } catch (error) {
+      showError(view, error);
+      return;
+    }
+
+    const saleForm = $('#venta');
+    if (saleForm) {
+      const productSelect = $('#pid', saleForm);
+      productSelect.onchange = () => {
+        $('#precioVenta', saleForm).value = productSelect.selectedOptions[0]?.dataset.price || '';
+      };
+      saleForm.onsubmit = async event => {
+        event.preventDefault();
+        const form = Object.fromEntries(new FormData(saleForm));
+        const submit = $('button[type="submit"]', saleForm) || $('button', saleForm);
+        submit.disabled = true;
+        try {
+          await api('/api/sales', {
+            method: 'POST',
+            body: {
+              productId: Number(form.pid),
+              comprador: form.comprador,
+              contacto: form.contacto,
+              imei: form.imei,
+              precio: Number(form.precio),
+              garantia: Number(form.garantia)
+            }
+          });
+          toast('Venta registrada');
+          await draw();
+        } catch (error) {
+          toast(error.message);
+          submit.disabled = false;
+        }
+      };
+    }
+
+    const search = $('#bq');
+    if (search) search.oninput = () => {
+      warrantyQuery = search.value;
+      clearTimeout(warrantyTimer);
+      warrantyTimer = setTimeout(() => {
+        const cursor = search.selectionStart;
+        draw().then(() => {
+          const next = $('#bq');
+          if (next) {
+            next.focus();
+            next.setSelectionRange(cursor, cursor);
+          }
+        });
+      }, 250);
+    };
+  }
+
+  document.addEventListener('click', async event => {
+    const tab = event.target.closest('[data-t]');
+    if (!tab) return;
+    currentTab = tab.dataset.t;
+    await draw();
+  });
+
+  await draw();
 }
 
 /* ---------- Panel ---------- */
@@ -142,10 +286,11 @@ async function panel() {
     return;
   }
 
-  const isAdmin = session.role === 'admin';
-  const tabs = isAdmin
-    ? [['resumen', 'Resumen'], ['inventario', 'Inventario'], ['ventas', 'Ventas'], ['vender', 'Registrar venta'], ['garantia', 'Garantías'], ['equipo', 'Equipo']]
-    : [['vender', 'Registrar venta'], ['garantia', 'Garantías']];
+  if (session.role !== 'admin') {
+    location.href = 'vendedor.html';
+    return;
+  }
+  const tabs = [['resumen', 'Resumen'], ['inventario', 'Inventario'], ['ventas', 'Ventas'], ['vender', 'Registrar venta'], ['garantia', 'Garantías'], ['equipo', 'Equipo']];
   let currentTab = tabs[0][0];
   let warrantyQuery = '';
   let warrantyTimer;
@@ -401,4 +546,5 @@ async function panel() {
 const page = document.body.dataset.page;
 if (page === 'inicio') inicio();
 if (page === 'login') login();
+if (page === 'vendedor') vendedor();
 if (page === 'panel') panel();
