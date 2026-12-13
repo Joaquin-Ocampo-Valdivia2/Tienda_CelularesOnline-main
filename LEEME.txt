@@ -1,0 +1,54 @@
+YOVICELL
+
+Tienda web con API en Node.js/Express y PostgreSQL. El inventario, las ventas,
+las cuentas y las sesiones se guardan en la base de datos, no en el navegador.
+
+REQUISITOS
+- Node.js 20 o posterior
+- Una base de datos PostgreSQL (Neon Free sirve para desarrollo y pruebas)
+
+EJECUTAR EN TU COMPUTADORA
+1. El proyecto está vinculado a Neon. Neon CLI guarda la conexión local en
+   .env.local; la aplicación lee este archivo sin mostrar ni versionar su valor.
+2. Copia .env.example como .env.
+3. En .env define una SESSION_SECRET aleatoria de al menos 32 caracteres.
+   Define también BOOTSTRAP_ADMIN_USERNAME y una BOOTSTRAP_ADMIN_PASSWORD
+   única de al menos 12 caracteres. Si no usas Neon CLI, configura también
+   DATABASE_URL en .env.
+4. En una terminal, dentro de la carpeta del proyecto, ejecuta:
+     npm install
+     npm start
+5. Abre http://localhost:3000
+
+La primera vez, el servidor crea las tablas y carga el catálogo de ejemplo.
+El administrador inicial se crea desde las variables BOOTSTRAP_ADMIN_*.
+No hay cuentas ni contraseñas de demostración dentro del código.
+Desde Panel > Equipo, el administrador puede crear cuentas de vendedor.
+
+PUBLICAR EN RENDER
+1. Sube el proyecto a un repositorio privado de GitHub.
+2. Usa la base Neon vinculada a este proyecto; no subas .env.local a GitHub.
+3. En Render crea un Web Service conectado al repositorio:
+   - Build Command: npm install
+   - Start Command: npm start
+4. En Environment configura:
+   - NODE_ENV = production
+   - DATABASE_URL = connection string de Neon
+   - SESSION_SECRET = valor aleatorio de al menos 32 caracteres
+   - BOOTSTRAP_ADMIN_USERNAME = usuario inicial
+   - BOOTSTRAP_ADMIN_PASSWORD = contraseña única de al menos 12 caracteres
+   - BOOTSTRAP_ADMIN_NAME = nombre del administrador
+5. Despliega y comprueba https://tu-servicio.onrender.com/api/health.
+
+No guardes .env, contraseñas ni connection strings en GitHub. Render Free puede
+dormir el servicio web cuando no recibe tráfico; la primera visita posterior
+puede tardar. Neon Free tiene límites de uso que pueden cambiar: revisa sus
+condiciones y conserva una copia de seguridad antes de usar datos importantes.
+
+PERSONALIZAR LA TIENDA
+- Cambia el número WA al inicio de js/app.js (solo dígitos, con código de país).
+- Actualiza dirección, horario y mapa en index.html.
+
+El panel requiere una sesión de servidor. Los vendedores pueden registrar
+ventas y consultar garantías; solo el administrador puede gestionar productos,
+inventario, historial de ventas y cuentas del equipo.

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11142b">
+  <title>Acceso del equipo · Yovicell</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-page="login">
+  <main class="login login-scene">
+    <div class="login-decoration login-decoration-one" aria-hidden="true"></div>
+    <div class="login-decoration login-decoration-two" aria-hidden="true"></div>
+    <a class="login-back" href="index.html">← Volver a la tienda</a>
+    <form class="box login-box" id="f">
+      <a class="logo" href="index.html">Yovi<i>cell</i></a>
+      <span class="eyebrow">Acceso privado</span>
+      <h1>Hola de nuevo.</h1>
+      <p class="login-intro">Ingresa con tu cuenta del equipo para continuar.</p>
+      <label for="u">Usuario</label>
+      <input id="u" autocomplete="username" required>
+      <label for="c">Contraseña</label>
+      <div class="password-field">
+        <input id="c" type="password" autocomplete="current-password" required>
+        <button class="password-toggle" id="ver-clave" type="button" aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button>
+      </div>
+      <p class="err" id="err" role="alert" aria-live="polite"></p>
+      <button class="btn login-submit">Entrar al panel <span aria-hidden="true">→</span></button>
+      <p class="login-footnote"><span>✦</span> Un espacio seguro para el equipo Yovicell</p>
+    </form>
+  </main>
+  <script src="js/app.js"></script>
+</body>
+</html>
